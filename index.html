@@ -1,0 +1,656 @@
+<!doctype html>
+<html lang="ja">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>不動産投資簡単計算ツール</title>
+  <style>
+    :root{
+      --bg:#0f1220; --card:#171a2d; --muted:#aab0d6; --text:#eef0ff;
+      --line:#2b2f55; --accent:#7aa2ff; --chip:#21264a;
+      --shadow:0 10px 25px rgba(0,0,0,.35);
+    }
+    [data-theme="light"]{
+      --bg:#f5f7ff; --card:#ffffff; --muted:#4a5475; --text:#0b1020;
+      --line:#d8def6; --accent:#2c59ff; --chip:#eef2ff;
+      --shadow:0 10px 25px rgba(19,27,58,.12);
+    }
+    *{box-sizing:border-box;}
+    body{
+      margin:0; font-family: system-ui, -apple-system, "Noto Sans JP", "Hiragino Kaku Gothic ProN", "Yu Gothic", "Meiryo", sans-serif;
+      background:var(--bg); color:var(--text);
+    }
+    .wrap{max-width:1100px;margin:0 auto;padding:16px;}
+    header{display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;align-items:center;margin-bottom:12px;}
+    h1{margin:0;font-size:18px;}
+    .sub{margin:6px 0 0;color:var(--muted);font-size:12px;line-height:1.5;}
+    .btn{
+      border:1px solid var(--line); background:var(--card); color:var(--text);
+      padding:10px 14px; border-radius:999px; cursor:pointer; box-shadow:var(--shadow);
+      font-weight:800;
+    }
+    .btn.primary{background:linear-gradient(180deg, rgba(122,162,255,.30), rgba(122,162,255,.08));}
+    .topRight{display:flex;gap:10px;flex-wrap:wrap;align-items:center;}
+
+    .grid{display:grid;grid-template-columns:1fr;gap:12px;}
+    @media(min-width:920px){.grid{grid-template-columns:1.05fr .95fr;}}
+    .card{
+      background:var(--card); border:1px solid var(--line);
+      border-radius:16px; box-shadow:var(--shadow); overflow:hidden;
+    }
+    .head{padding:14px;border-bottom:1px solid var(--line);display:flex;justify-content:space-between;gap:10px;align-items:flex-start;}
+    .head h2{margin:0;font-size:14px;}
+    .head p{margin:6px 0 0;color:var(--muted);font-size:12px;line-height:1.5;}
+    .badge{padding:5px 10px;border:1px solid var(--line);border-radius:999px;background:var(--chip);color:var(--muted);font-size:12px;white-space:nowrap;}
+
+    .body{padding:14px;}
+    .secTitle{margin:0 0 10px;font-size:13px;color:var(--muted);}
+
+    .form{display:grid;grid-template-columns:1fr;gap:10px;}
+    @media(min-width:720px){.form.two{grid-template-columns:1fr 1fr;}}
+    .field{
+      border:1px solid var(--line); border-radius:12px; padding:10px;
+      background:rgba(0,0,0,.08);
+    }
+    .row{display:flex;justify-content:space-between;gap:8px;align-items:center;margin-bottom:6px;}
+    label{font-size:12px;color:var(--muted);display:flex;align-items:center;gap:8px;}
+    input, select{
+      width:100%; padding:10px; border-radius:10px; border:1px solid var(--line);
+      background:var(--card); color:var(--text); outline:none; font-size:14px;
+    }
+    .hint{font-size:11px;color:var(--muted);line-height:1.4;margin-top:6px;}
+
+    .q{
+      width:22px;height:22px;border-radius:999px;border:1px solid var(--line);
+      background:var(--chip);color:var(--text);cursor:pointer;
+      display:grid;place-items:center;font-weight:900;font-size:12px;
+      flex:0 0 auto;
+    }
+
+    .kpis{display:grid;grid-template-columns:1fr;gap:10px;}
+    @media(min-width:720px){.kpis{grid-template-columns:1fr 1fr;}}
+    .kpi{border:1px solid var(--line);border-radius:12px;padding:12px;background:rgba(0,0,0,.08);}
+    .kTop{display:flex;justify-content:space-between;gap:8px;align-items:center;}
+    .kName{font-size:12px;color:var(--muted);display:flex;align-items:center;gap:8px;}
+    .kVal{font-size:18px;font-weight:900;margin-top:6px;}
+    .kDesc{font-size:12px;color:var(--muted);line-height:1.5;margin-top:6px;}
+
+    canvas{width:100%;height:220px;border:1px solid var(--line);border-radius:12px;background:rgba(0,0,0,.08);}
+
+    /* modal */
+    .modalBg{position:fixed;inset:0;background:rgba(0,0,0,.55);display:none;align-items:center;justify-content:center;padding:16px;z-index:9999;}
+    .modal{width:min(640px, 100%);background:var(--card);border:1px solid var(--line);border-radius:16px;box-shadow:var(--shadow);overflow:hidden;}
+    .mHead{padding:14px;border-bottom:1px solid var(--line);display:flex;justify-content:space-between;gap:10px;align-items:center;}
+    .mBody{padding:14px;font-size:13px;line-height:1.8;}
+    .x{width:34px;height:34px;border-radius:999px;border:1px solid var(--line);background:var(--chip);color:var(--text);cursor:pointer;font-size:16px;}
+  </style>
+</head>
+
+<body data-theme="dark">
+  <div class="wrap">
+    <header>
+      <div>
+        <h1>不動産投資簡単計算ツール</h1>
+        <div class="sub">結果は「計算する」を押すまで変わりません。各「？」で説明が出ます。</div>
+      </div>
+      <div class="topRight">
+        <button class="btn" id="themeBtn">🌓 ダーク</button>
+        <button class="btn" id="resetBtn">入力リセット</button>
+        <button class="btn primary" id="calcBtn">計算する</button>
+      </div>
+    </header>
+
+    <div class="grid">
+      <!-- INPUT -->
+      <section class="card">
+        <div class="head">
+          <div>
+            <h2>入力</h2>
+            <p>「投資収益」「融資」「税務」「団信」をまとめて1回で計算します。</p>
+          </div>
+          <span class="badge">入力 → 計算 → 結果</span>
+        </div>
+
+        <div class="body">
+          <p class="secTitle">投資収益</p>
+          <div class="form two">
+            <div class="field">
+              <div class="row">
+                <label>物件価格（円） <button class="q" data-help="price">？</button></label>
+              </div>
+              <input id="price" type="number" value="20000000" step="100000" min="0" />
+              <div class="hint">自己資本投下率の分母にも使います。</div>
+            </div>
+
+            <div class="field">
+              <div class="row">
+                <label>家賃（満室・月）（円） <button class="q" data-help="rent">？</button></label>
+              </div>
+              <input id="rent" type="number" value="120000" step="1000" min="0" />
+              <div class="hint">空室率で「有効家賃」にします。</div>
+            </div>
+
+            <div class="field">
+              <div class="row">
+                <label>空室率（%） <button class="q" data-help="vacancy">？</button></label>
+              </div>
+              <input id="vacancy" type="number" value="8" step="0.5" min="0" max="100" />
+              <div class="hint">家賃×(1-空室率)</div>
+            </div>
+
+            <div class="field">
+              <div class="row">
+                <label>運営費（家賃比 %） <button class="q" data-help="opex">？</button></label>
+              </div>
+              <input id="opex" type="number" value="25" step="0.5" min="0" max="100" />
+              <div class="hint">管理・修繕・税などをざっくり％。</div>
+            </div>
+
+            <div class="field">
+              <div class="row">
+                <label>保有期間（年） <button class="q" data-help="hold">？</button></label>
+              </div>
+              <input id="hold" type="number" value="10" step="1" min="1" />
+              <div class="hint">手出し累計・売却・残債に影響。</div>
+            </div>
+
+            <div class="field">
+              <div class="row">
+                <label>売却：年あたり価格変化（%） <button class="q" data-help="app">？</button></label>
+              </div>
+              <input id="app" type="number" value="1.0" step="0.1" />
+              <div class="hint">物価上昇/下落もここでOK。</div>
+            </div>
+
+            <div class="field">
+              <div class="row">
+                <label>売却コスト（%） <button class="q" data-help="sellCost">？</button></label>
+              </div>
+              <input id="sellCost" type="number" value="5.0" step="0.1" min="0" max="20" />
+              <div class="hint">仲介手数料・諸費用など概算。</div>
+            </div>
+
+            <div class="field">
+              <div class="row">
+                <label>家賃下落（年%） <button class="q" data-help="rentDrop">？</button></label>
+              </div>
+              <input id="rentDrop" type="number" value="0.0" step="0.1" />
+              <div class="hint">0なら据え置き。</div>
+            </div>
+          </div>
+
+          <p class="secTitle" style="margin-top:14px;">融資・金利</p>
+          <div class="form two">
+            <div class="field">
+              <div class="row">
+                <label>借入額（円） <button class="q" data-help="loan">？</button></label>
+              </div>
+              <input id="loan" type="number" value="20000000" step="100000" min="0" />
+            </div>
+
+            <div class="field">
+              <div class="row">
+                <label>金利（%） <button class="q" data-help="rate">？</button></label>
+              </div>
+              <input id="rate" type="number" value="1.8" step="0.05" min="0" />
+            </div>
+
+            <div class="field">
+              <div class="row">
+                <label>返済期間（年） <button class="q" data-help="term">？</button></label>
+              </div>
+              <input id="term" type="number" value="35" step="1" min="1" />
+            </div>
+
+            <div class="field">
+              <div class="row">
+                <label>金利上昇シナリオ <button class="q" data-help="scenario">？</button></label>
+              </div>
+              <select id="scenario">
+                <option value="0,0.5,1.0,2.0" selected>+0 / +0.5 / +1.0 / +2.0</option>
+                <option value="0,1.0,2.0,3.0">+0 / +1.0 / +2.0 / +3.0</option>
+                <option value="0,0.25,0.5,1.0">+0 / +0.25 / +0.5 / +1.0</option>
+              </select>
+            </div>
+          </div>
+
+          <p class="secTitle" style="margin-top:14px;">税務（概算）</p>
+          <div class="form two">
+            <div class="field">
+              <div class="row">
+                <label>年収（給与）（円） <button class="q" data-help="income">？</button></label>
+              </div>
+              <input id="income" type="number" value="6000000" step="100000" min="0" />
+              <div class="hint">税率（概算）を自動で入れます。</div>
+            </div>
+
+            <div class="field">
+              <div class="row">
+                <label>税率（概算 %） <button class="q" data-help="taxRate">？</button></label>
+              </div>
+              <input id="taxRate" type="number" value="" placeholder="計算時に自動入力" step="0.1" min="0" max="60" />
+              <div class="hint">自分の想定があるなら上書きOK。</div>
+            </div>
+
+            <div class="field">
+              <div class="row">
+                <label>減価償却（年）（円） <button class="q" data-help="depr">？</button></label>
+              </div>
+              <input id="depr" type="number" value="600000" step="10000" min="0" />
+            </div>
+
+            <div class="field">
+              <div class="row">
+                <label>その他経費（年）（円） <button class="q" data-help="other">？</button></label>
+              </div>
+              <input id="other" type="number" value="0" step="10000" min="0" />
+            </div>
+          </div>
+
+          <p class="secTitle" style="margin-top:14px;">団信（比較用）</p>
+          <div class="form two">
+            <div class="field">
+              <div class="row">
+                <label>万一の年（保有○年目） <button class="q" data-help="deathYear">？</button></label>
+              </div>
+              <input id="deathYear" type="number" value="5" step="1" min="1" />
+              <div class="hint">この年の残債を計算して表示します。</div>
+            </div>
+
+            <div class="field">
+              <div class="row">
+                <label>生命保険代替（目標額）（円） <button class="q" data-help="lifeNeed">？</button></label>
+              </div>
+              <input id="lifeNeed" type="number" value="20000000" step="100000" min="0" />
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- RESULT -->
+      <aside class="card">
+        <div class="head">
+          <div>
+            <h2>結果</h2>
+            <p>ここは「計算する」を押したときだけ更新されます。</p>
+          </div>
+          <span class="badge" id="status">未計算</span>
+        </div>
+
+        <div class="body">
+          <div class="kpis">
+            <div class="kpi">
+              <div class="kTop">
+                <div class="kName">月の余り/不足 <button class="q" data-help="kMonthly">？</button></div>
+                <span class="badge" id="tagMonthly">-</span>
+              </div>
+              <div class="kVal" id="kMonthly">-</div>
+              <div class="kDesc">有効家賃 − 運営費 − 返済</div>
+            </div>
+
+            <div class="kpi">
+              <div class="kTop">
+                <div class="kName">DSCR <button class="q" data-help="kDSCR">？</button></div>
+                <span class="badge" id="tagDSCR">-</span>
+              </div>
+              <div class="kVal" id="kDSCR">-</div>
+              <div class="kDesc">NOI ÷ 年間返済額（目安）</div>
+            </div>
+
+            <div class="kpi">
+              <div class="kTop">
+                <div class="kName">手出し累計（保有期間） <button class="q" data-help="kCumOut">？</button></div>
+                <span class="badge">不足分のみ</span>
+              </div>
+              <div class="kVal" id="kCumOut">-</div>
+              <div class="kDesc">不足の月だけ合算（あなたの定義）</div>
+            </div>
+
+            <div class="kpi">
+              <div class="kTop">
+                <div class="kName">自己資本投下率 <button class="q" data-help="kEquity">？</button></div>
+                <span class="badge">あなた定義</span>
+              </div>
+              <div class="kVal" id="kEquity">-</div>
+              <div class="kDesc">手出し累計 ÷ 物件価格</div>
+            </div>
+
+            <div class="kpi">
+              <div class="kTop">
+                <div class="kName">売却手取り想定 <button class="q" data-help="kSale">？</button></div>
+                <span class="badge">概算</span>
+              </div>
+              <div class="kVal" id="kSale">-</div>
+              <div class="kDesc">将来売却価格 − 売却コスト − 残債</div>
+            </div>
+
+            <div class="kpi">
+              <div class="kTop">
+                <div class="kName">税務インパクト（年） <button class="q" data-help="kTax">？</button></div>
+                <span class="badge">概算</span>
+              </div>
+              <div class="kVal" id="kTax">-</div>
+              <div class="kDesc">不動産所得概算 × 税率</div>
+            </div>
+
+            <div class="kpi" style="grid-column:1/-1;">
+              <div class="kTop">
+                <div class="kName">万一時の残債（団信比較） <button class="q" data-help="kDeath">？</button></div>
+                <span class="badge">概算</span>
+              </div>
+              <div class="kVal" id="kDeath">-</div>
+              <div class="kDesc">○年目の残債（団信でゼロになる想定の比較材料）</div>
+            </div>
+          </div>
+
+          <p class="secTitle" style="margin-top:14px;">金利上昇シナリオ（グラフ：月の余り/不足）</p>
+          <canvas id="chart"></canvas>
+        </div>
+      </aside>
+    </div>
+  </div>
+
+  <!-- modal -->
+  <div class="modalBg" id="modalBg">
+    <div class="modal">
+      <div class="mHead">
+        <strong id="mTitle">説明</strong>
+        <button class="x" id="mClose">×</button>
+      </div>
+      <div class="mBody" id="mBody"></div>
+    </div>
+  </div>
+
+<script>
+  // ===== helpers =====
+  const yen = (n)=>{
+    if(!isFinite(n)) return "—";
+    const s = n<0 ? "-" : "";
+    n = Math.abs(Math.round(n));
+    return s + "¥" + n.toString().replace(/\B(?=(\d{3})+(?!\d))/g, ",");
+  };
+  const pct = (x, d=1)=> isFinite(x) ? (x*100).toFixed(d)+"%" : "—";
+  const num = (id)=> Number(document.getElementById(id).value || 0);
+
+  // ===== loan math =====
+  function pmt(P, annualPct, years){
+    const r = (annualPct/100)/12;
+    const n = years*12;
+    if(n<=0) return 0;
+    if(r===0) return P/n;
+    return P*(r*Math.pow(1+r,n))/(Math.pow(1+r,n)-1);
+  }
+  function balance(P, annualPct, years, monthsPaid){
+    const r = (annualPct/100)/12;
+    const n = years*12;
+    const k = Math.min(Math.max(0, monthsPaid), n);
+    if(n<=0) return P;
+    if(r===0) return Math.max(0, P - P*(k/n));
+    const m = pmt(P, annualPct, years);
+    return P*Math.pow(1+r,k) - m*((Math.pow(1+r,k)-1)/r);
+  }
+
+  // ===== rough effective tax rate from salary (MVP) =====
+  function estRate(salary){
+    const s = Math.max(0, salary);
+    let sd=0;
+    if(s<=1625000) sd=550000;
+    else if(s<=1800000) sd=s*0.4-100000;
+    else if(s<=3600000) sd=s*0.3+80000;
+    else if(s<=6600000) sd=s*0.2+440000;
+    else if(s<=8500000) sd=s*0.1+1100000;
+    else sd=1950000;
+    const basic=480000;
+    const taxable=Math.max(0, s-sd-basic);
+
+    const b=[
+      [1950000,0.05,0],[3300000,0.10,97500],[6950000,0.20,427500],
+      [9000000,0.23,636000],[18000000,0.33,1536000],
+      [40000000,0.40,2796000],[Infinity,0.45,4796000],
+    ];
+    let inc=0;
+    for(const [up,rate,ded] of b){
+      if(taxable<=up){ inc=Math.max(0, taxable*rate-ded); break; }
+    }
+    const res=taxable*0.10;
+    const total=inc+res;
+    return s>0 ? Math.min(Math.max(total/s,0),0.6) : 0;
+  }
+
+  // ===== help texts =====
+  const HELP={
+    price:["物件価格","この物件の購入価格。自己資本投下率の分母にも使います。"],
+    rent:["家賃（満室・月）","満室の想定家賃。空室率を反映して有効家賃にします。"],
+    vacancy:["空室率","家賃が抜ける割合。家賃×(1-空室率)が有効家賃です。"],
+    opex:["運営費（家賃比）","管理・修繕・税などを、まずは家賃の％でざっくり置く枠です。"],
+    hold:["保有期間","何年保有して売るか。手出し累計・売却手取り・残債に影響します。"],
+    app:["売却：年あたり価格変化","年率で物件価格が上がる/下がる想定。物価上昇も含めてOK。"],
+    sellCost:["売却コスト","仲介・諸費用など。ざっくり％で置きます。"],
+    rentDrop:["家賃下落","家賃が年率で下がる想定（0なら据え置き）。"],
+    loan:["借入額","ローン元本です。"],
+    rate:["金利","年利（%）。返済額・残債計算に使います。"],
+    term:["返済期間","返済の年数です。"],
+    scenario:["金利上昇シナリオ","+0.5%など上がった場合に、月の余り/不足がどう変わるかを比較します。"],
+    income:["年収","税率（概算）を自動で入れるための入力です。"],
+    taxRate:["税率（概算）","所得税＋住民税をざっくり実効税率で置きます（比較用）。上書きOK。"],
+    depr:["減価償却","不動産所得から差し引く費用（概算）。建物比率・耐用年数で変わります。"],
+    other:["その他経費","税理士費用など、追加で差し引ける経費があれば。"],
+    deathYear:["万一の年","○年目の残債を出して団信の比較材料にします。"],
+    lifeNeed:["生命保険代替","比較用の目標額です。"],
+    kMonthly:["月の余り/不足","有効家賃 − 運営費 − 返済。プラスは余り、マイナスは不足（手出し）。"],
+    kDSCR:["DSCR","NOI（家賃−運営費）÷ 年間返済額。1.0でトントンの目安です。"],
+    kCumOut:["手出し累計","不足の月だけ合算した金額（あなたの定義）。"],
+    kEquity:["自己資本投下率（あなた定義）","手出し累計 ÷ 物件価格。例：2000万と500万なら25%。"],
+    kSale:["売却手取り想定","将来売却価格 − 売却コスト − 残債（概算）。"],
+    kTax:["税務インパクト（概算）","不動産所得概算 × 税率（比較用）。"],
+    kDeath:["万一時の残債","○年目の残債（団信でゼロになる想定の比較材料）。"]
+  };
+
+  // ===== modal =====
+  const modalBg=document.getElementById("modalBg");
+  const mTitle=document.getElementById("mTitle");
+  const mBody=document.getElementById("mBody");
+  document.getElementById("mClose").onclick=()=>modalBg.style.display="none";
+  modalBg.onclick=(e)=>{ if(e.target===modalBg) modalBg.style.display="none"; };
+  document.querySelectorAll(".q").forEach(b=>{
+    b.onclick=()=>{
+      const key=b.dataset.help;
+      const [t,txt]=HELP[key] || ["説明","説明が見つかりませんでした。"];
+      mTitle.textContent=t;
+      mBody.textContent=txt;
+      modalBg.style.display="flex";
+    };
+  });
+
+  // ===== theme =====
+  const themeBtn=document.getElementById("themeBtn");
+  function setTheme(t){
+    document.body.setAttribute("data-theme", t);
+    themeBtn.textContent = (t==="light") ? "🌓 ライト" : "🌓 ダーク";
+    localStorage.setItem("theme_simple_mvp", t);
+  }
+  setTheme(localStorage.getItem("theme_simple_mvp") || "dark");
+  themeBtn.onclick=()=> setTheme(document.body.getAttribute("data-theme")==="dark" ? "light" : "dark");
+
+  // ===== reset =====
+  const defaults={
+    price:20000000,rent:120000,vacancy:8,opex:25,hold:10,app:1.0,sellCost:5.0,rentDrop:0.0,
+    loan:20000000,rate:1.8,term:35,scenario:"0,0.5,1.0,2.0",
+    income:6000000,taxRate:"",depr:600000,other:0,
+    deathYear:5,lifeNeed:20000000
+  };
+  document.getElementById("resetBtn").onclick=()=>{
+    for(const k in defaults){
+      const el=document.getElementById(k);
+      if(el) el.value=defaults[k];
+    }
+    document.getElementById("status").textContent="未計算";
+  };
+
+  // ===== chart =====
+  const chart=document.getElementById("chart");
+  function draw(labels, values){
+    const ctx=chart.getContext("2d");
+    const dpr=window.devicePixelRatio||1;
+    const w=chart.clientWidth*dpr;
+    const h=chart.clientHeight*dpr;
+    chart.width=w; chart.height=h;
+
+    const css=getComputedStyle(document.body);
+    const line=css.getPropertyValue("--line").trim();
+    const text=css.getPropertyValue("--text").trim();
+    const muted=css.getPropertyValue("--muted").trim();
+    const accent=css.getPropertyValue("--accent").trim();
+
+    ctx.clearRect(0,0,w,h);
+    const padL=50*dpr, padR=14*dpr, padT=14*dpr, padB=40*dpr;
+    const iw=w-padL-padR, ih=h-padT-padB;
+
+    const minV=Math.min(...values,0);
+    const maxV=Math.max(...values,0);
+    const span=(maxV-minV)||1;
+
+    // grid
+    ctx.strokeStyle=line; ctx.lineWidth=1*dpr;
+    for(let i=0;i<=4;i++){
+      const y=padT+ih*(i/4);
+      ctx.beginPath(); ctx.moveTo(padL,y); ctx.lineTo(padL+iw,y); ctx.stroke();
+    }
+
+    // zero line
+    const y0=padT + ih*(maxV/span);
+    ctx.strokeStyle=accent; ctx.globalAlpha=.35;
+    ctx.beginPath(); ctx.moveTo(padL,y0); ctx.lineTo(padL+iw,y0); ctx.stroke();
+    ctx.globalAlpha=1;
+
+    // line
+    ctx.strokeStyle=text; ctx.lineWidth=2*dpr;
+    ctx.beginPath();
+    values.forEach((v,i)=>{
+      const x=padL + iw*(i/((values.length-1)||1));
+      const y=padT + ih*((maxV - v)/span);
+      if(i===0) ctx.moveTo(x,y); else ctx.lineTo(x,y);
+    });
+    ctx.stroke();
+
+    // points + labels
+    ctx.fillStyle=text;
+    values.forEach((v,i)=>{
+      const x=padL + iw*(i/((values.length-1)||1));
+      const y=padT + ih*((maxV - v)/span);
+      ctx.beginPath(); ctx.arc(x,y,4*dpr,0,Math.PI*2); ctx.fill();
+    });
+
+    ctx.fillStyle=muted;
+    ctx.font=`${12*dpr}px sans-serif`;
+    labels.forEach((lab,i)=>{
+      const x=padL + iw*(i/((labels.length-1)||1));
+      ctx.fillText(lab, x-12*dpr, padT+ih+26*dpr);
+    });
+  }
+
+  // ===== calculation (only when button clicked) =====
+  document.getElementById("calcBtn").onclick=()=>{
+    try{
+      const price=num("price");
+      const rent=num("rent");
+      const vacancy=num("vacancy")/100;
+      const opexRate=num("opex")/100;
+      const hold=Math.max(1, Math.floor(num("hold")));
+      const app=num("app")/100;
+      const sellCost=num("sellCost")/100;
+      const rentDrop=num("rentDrop")/100;
+
+      const loan=num("loan");
+      const rate=num("rate");
+      const term=Math.max(1, Math.floor(num("term")));
+
+      const income=num("income");
+      const depr=num("depr");
+      const other=num("other");
+      const deathYear=Math.max(1, Math.floor(num("deathYear")));
+
+      // auto tax rate if empty
+      const taxEl=document.getElementById("taxRate");
+      let taxPct=Number(taxEl.value);
+      if(taxEl.value===""){
+        taxPct=estRate(income)*100;
+        taxEl.value=taxPct.toFixed(1);
+      }
+      const taxRate=Math.max(0, Math.min(0.6, (Number(taxEl.value)||0)/100));
+
+      const effRent=rent*(1-vacancy);      // 月の有効家賃
+      const opex=effRent*opexRate;         // 月の運営費
+      const mPay=pmt(loan, rate, term);    // 月の返済
+
+      const monthlyDelta=effRent - opex - mPay;  // +余り / -不足
+      const monthlyOut=Math.max(0, -monthlyDelta);
+      const cumOut=monthlyOut * 12 * hold;
+
+      // 自己資本投下率（あなた定義）
+      const equityRate=price>0 ? cumOut/price : NaN;
+
+      // DSCR
+      const noiAnnual=(effRent-opex)*12;
+      const debtAnnual=mPay*12;
+      const dscr=debtAnnual>0 ? noiAnnual/debtAnnual : NaN;
+
+      // 売却
+      const futurePrice=price*Math.pow(1+app, hold);
+      const sellNet=futurePrice*(1-sellCost);
+      const balHold=Math.max(0, balance(loan, rate, term, hold*12));
+      const saleProceeds=sellNet - balHold;
+
+      // 税務概算（めちゃ簡易）
+      const interestApprox=loan*(rate/100); // 年
+      const realEstateIncome=(effRent*12) - (opex*12) - interestApprox - depr - other;
+      const taxImpact=realEstateIncome * taxRate;
+
+      // 万一時残債
+      const balDeath=Math.max(0, balance(loan, rate, term, (deathYear-1)*12));
+
+      // render
+      document.getElementById("status").textContent="計算済み";
+
+      const tagMonthly=document.getElementById("tagMonthly");
+      if(monthlyDelta>=0){
+        document.getElementById("kMonthly").textContent=`${yen(monthlyDelta)}/月`;
+        tagMonthly.textContent="余り";
+      }else{
+        document.getElementById("kMonthly").textContent=`${yen(-monthlyDelta)}/月`;
+        tagMonthly.textContent="不足";
+      }
+
+      document.getElementById("kDSCR").textContent=isFinite(dscr)?dscr.toFixed(2):"—";
+      const tagDSCR=document.getElementById("tagDSCR");
+      if(!isFinite(dscr)) tagDSCR.textContent="-";
+      else if(dscr>=1.25) tagDSCR.textContent="厚め";
+      else if(dscr>=1.05) tagDSCR.textContent="標準";
+      else tagDSCR.textContent="タイト";
+
+      document.getElementById("kCumOut").textContent=yen(cumOut);
+      document.getElementById("kEquity").textContent=pct(equityRate,1);
+      document.getElementById("kSale").textContent=yen(saleProceeds);
+
+      document.getElementById("kTax").textContent =
+        (taxImpact>=0) ? `${yen(taxImpact)}（税負担増の目安）` : `${yen(-taxImpact)}（軽減/還付寄りの目安）`;
+
+      document.getElementById("kDeath").textContent=`${yen(balDeath)}（${deathYear}年目想定）`;
+
+      // scenarios chart
+      const bumps=document.getElementById("scenario").value.split(",").map(x=>Number(x.trim())).filter(x=>isFinite(x));
+      const labels=bumps.map(b=>`+${b}%`);
+      const vals=bumps.map(b=>{
+        const mp=pmt(loan, rate+b, term);
+        return effRent - opex - mp;
+      });
+      draw(labels, vals);
+
+    }catch(e){
+      console.error(e);
+      alert("計算でエラー。入力が空欄/文字になってないか確認してね。");
+    }
+  };
+</script>
+</body>
+</html>
